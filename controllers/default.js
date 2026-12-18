@@ -24,13 +24,13 @@ function socket() {
             env: process.env
         });
 
-        client.tty.on('exit', function (code, signal) {
+       client.tty.onExit(function ({ exitCode, signal }) {
             client.tty = null;
             client.close();
             console.log("Process killed");
         });
 
-        client.tty.on('data', function (data) {
+        client.tty.onData(function (data) {
             client.send(data);
         });
 
