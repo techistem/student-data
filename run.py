@@ -11,6 +11,10 @@ SCOPED_CREDS = CREDS.with_scopes(SCOPE)
 GSPREAD_CLIENT = gspread.authorize(SCOPED_CREDS)
 SHEET = GSPREAD_CLIENT.open('student-data')
 
+PASS_MARK = 40
+MIN_SCORE = 0
+MAX_SCORE = 100
+
 
 class StudentData():
     """A class to represent student data."""
@@ -23,6 +27,35 @@ class StudentData():
         self.score_one = score_one
         self.score_two = score_two
         self.status = status
+
+
+def calculate_average(score_one, score_two):
+    """Returns the average of the two exam scores."""
+    return (score_one + score_two) / 2
+
+
+def calculate_status(score_one, score_two):
+    """Returns "Pass" if the average is at least PASS_MARK, else "Fail"."""
+    if calculate_average(score_one, score_two) >= PASS_MARK:
+        return "Pass"
+    return "Fail"
+
+
+def get_exam_score(prompt):
+    """
+    Asks for an exam score until a whole number from MIN_SCORE to MAX_SCORE
+    is entered, and returns it as an int.
+    """
+    while True:
+        score = input(prompt)
+        if not score.isdecimal():
+            print(f"{score} is invalid. Please use only numbers.")
+        elif not MIN_SCORE <= int(score) <= MAX_SCORE:
+            print(
+                f"{score} is invalid. "
+                f"Score must be between {MIN_SCORE} and {MAX_SCORE}.")
+        else:
+            return int(score)
 
 
 def user_parameter():
@@ -43,7 +76,8 @@ def user_parameter():
             break
         else:
             print(
-                f"{student_name} is invalid. Please use only letters and must be longer than 1 character.")
+                f"{student_name} is invalid. Please use only letters "
+                "and must be longer than 1 character.")
 
     while True:
         student_surname = input("Enter Student Surname: ")
@@ -51,7 +85,8 @@ def user_parameter():
             break
         else:
             print(
-                f"{student_surname} is invalid. Please use only letters and must be longer than 1 character..")
+                f"{student_surname} is invalid. Please use only letters "
+                "and must be longer than 1 character.")
 
     print("Select a lesson : ")
     student_lesson = [
@@ -66,44 +101,21 @@ def user_parameter():
     value_range = f"[1 - {len(student_lesson)}]"
     while True:
         user_input = input(f"Enter a lesson number {value_range}:")
-        if user_input.isdigit():
-            selected_index = int(user_input) - 1
-        if 0 <= selected_index < len(student_lesson):
-            break 
-        else:
-            print(
-                "Invalid lesson number.Please enter a valid lesson number.")
-    while True:
-        student_exam_score_one = input("Enter Exam Score One:")
-        if student_exam_score_one.isdigit():
-            student_exam_score_one = int(student_exam_score_one)
+        if (user_input.isdecimal()
+                and 1 <= int(user_input) <= len(student_lesson)):
+            selected_lesson = student_lesson[int(user_input) - 1]
             break
-        else:
-            print(
-             f"{student_exam_score_one} is invalid. Please use only numbers.")
+        print("Invalid lesson number. Please enter a valid lesson number.")
 
-    while True:
-        student_exam_score_two = input("Enter Exam Score Two:")
-        if student_exam_score_two.isdigit():
-            student_exam_score_two = int(student_exam_score_two)
-            break
-        else:
-            print(
-             f"{student_exam_score_two} is invalid. Please use only numbers.")
+    student_exam_score_one = get_exam_score("Enter Exam Score One:")
+    student_exam_score_two = get_exam_score("Enter Exam Score Two:")
+    student_status = calculate_status(
+        student_exam_score_one, student_exam_score_two)
 
-    if (student_exam_score_one + student_exam_score_two) / 2 > 40:
-        student_status = "Passed"
-    else:
-        student_status = "Fail"
-
-    if selected_index in range(len(student_lesson)):
-        selected_lesson = student_lesson[selected_index]
-        return StudentData(
-            name=student_name, surname=student_surname, lesson=selected_lesson,
-            score_one=student_exam_score_one, score_two=student_exam_score_two,
-            status=student_status)
-    else:
-        print("Invalid lesson. Please try again!")
+    return StudentData(
+        name=student_name, surname=student_surname, lesson=selected_lesson,
+        score_one=student_exam_score_one, score_two=student_exam_score_two,
+        status=student_status)
 
 
 def save_to_sheet(studentdata):
